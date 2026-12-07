@@ -151,6 +151,14 @@ async function generateReportData(
 
   const total = Math.min(opensearchCount.count, params.limit);
   if (total === 0) {
+    // An empty string is a valid empty CSV, but not a valid XLSX data URL,
+    // so build a workbook with only the selected column headers.
+    if (params.report_format === FORMAT.xlsx) {
+      return await convertToExcel(
+        [[]],
+        report._source.fields_exist ? report._source.selectedFields : []
+      );
+    }
     return '';
   }
 

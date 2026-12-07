@@ -298,12 +298,19 @@ function flattenArray(array = []) {
   return array.map((item) => flattenObject(item));
 }
 
-export const convertToExcel = async (dataset: any) => {
+export const convertToExcel = async (
+  dataset: any,
+  emptyDatasetColumns: string[] = []
+) => {
   const flatDataset = flattenArray(dataset[0]);
 
   const excelBuilder = new ExcelBuilder();
+  if (flatDataset.length > 0) {
+    excelBuilder.addHeaders(flatDataset);
+  } else {
+    excelBuilder.addColumnHeaders(emptyDatasetColumns);
+  }
   const base64 = await excelBuilder
-    .addHeaders(flatDataset)
     .addRows(flatDataset)
     .updateColumnWidths()
     .applyHeaderStyles()

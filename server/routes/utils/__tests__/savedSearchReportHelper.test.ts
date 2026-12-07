@@ -8,6 +8,7 @@ import { createSavedSearchReport } from '../savedSearchReportHelper';
 import { reportSchema } from '../../../model';
 import { mockLogger } from '../../../../test/__mocks__/loggerMock';
 import _ from 'lodash';
+import ExcelJS from 'exceljs';
 
 /**
  * The mock and sample input for saved search export function.
@@ -121,6 +122,50 @@ describe('test create saved search report', () => {
       mockTimezone
     );
     expect(dataUrl).toEqual('');
+  }, 20000);
+
+  test('create xlsx report for empty data set with selected fields', async () => {
+    const xlsxInput = _.cloneDeep(input);
+    xlsxInput.report_definition.report_params.core_params.report_format =
+      'xlsx';
+    const { dataUrl } = await createSavedSearchReport(
+      xlsxInput,
+      mockOpenSearchClient([]),
+      mockDateFormat,
+      ',',
+      true,
+      undefined,
+      mockLogger,
+      mockTimezone
+    );
+
+    const worksheet = await readXlsxDataUrl(dataUrl);
+    expect(worksheet.rowCount).toEqual(1);
+    expect(worksheet.getRow(1).values).toEqual([
+      undefined,
+      'order_date',
+      'category',
+      'customer_gender',
+    ]);
+  }, 20000);
+
+  test('create xlsx report for empty data set with _source', async () => {
+    const xlsxInput = _.cloneDeep(input);
+    xlsxInput.report_definition.report_params.core_params.report_format =
+      'xlsx';
+    const { dataUrl } = await createSavedSearchReport(
+      xlsxInput,
+      mockOpenSearchClient([], '"_source"'),
+      mockDateFormat,
+      ',',
+      true,
+      undefined,
+      mockLogger,
+      mockTimezone
+    );
+
+    const worksheet = await readXlsxDataUrl(dataUrl);
+    expect(worksheet.rowCount).toEqual(0);
   }, 20000);
 
   test('create report for small data set by single search', async () => {
@@ -1672,6 +1717,19 @@ test('create report for arrays of arrays with single numbers', async () => {
 
   expect(dataUrl).toEqual('matrix\n' + '"1,2,3,4,5,6,7,8,9"');
 }, 20000);
+
+/**
+ * Decode an XLSX data URL returned by the report helper and return its only worksheet.
+ */
+async function readXlsxDataUrl(dataUrl: string) {
+  const prefix =
+    'data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,';
+  expect(dataUrl.startsWith(prefix)).toBe(true);
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(Buffer.from(dataUrl.slice(prefix.length), 'base64'));
+  return workbook.getWorksheet('Sheet1');
+}
+
 /**
  * Mock Elasticsearch client and return different mock objects based on endpoint and parameters.
  */

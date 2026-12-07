@@ -18,7 +18,15 @@ export class ExcelBuilder {
     }
 
     const headerKeys: any = this.getHeaderKeys(json);
-    this.worksheet.columns = Object.keys(headerKeys).map((key) => {
+    return this.addColumnHeaders(Object.keys(headerKeys));
+  }
+
+  addColumnHeaders(keys: string[]) {
+    if (!keys || keys.length <= 0) {
+      return this;
+    }
+
+    this.worksheet.columns = keys.map((key) => {
       return {
         header: [key],
         key,
@@ -42,7 +50,7 @@ export class ExcelBuilder {
   }
 
   updateColumnWidths() {
-    for (const column of this.worksheet.columns) {
+    for (const column of this.worksheet.columns ?? []) {
       if (!column.eachCell) {
         continue;
       }
@@ -68,6 +76,10 @@ export class ExcelBuilder {
   }
 
   applyFreeze() {
+    if (this.headerRowsCount <= 0) {
+      return this;
+    }
+
     this.worksheet.views = [{ state: 'frozen', ySplit: this.headerRowsCount }];
 
     return this;
@@ -92,6 +104,10 @@ export class ExcelBuilder {
   }
 
   applyAutoFilter() {
+    if (this.headerRowsCount <= 0) {
+      return this;
+    }
+
     const row = this.worksheet.getRow(this.headerRowsCount);
     const firstCell = row.getCell(1);
 
