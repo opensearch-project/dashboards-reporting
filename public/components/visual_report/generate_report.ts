@@ -7,7 +7,6 @@ import createDOMPurify from 'dompurify';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import { createWorker } from 'tesseract.js';
-import { v1 as uuidv1 } from 'uuid';
 import { ReportSchemaType } from '../../../server/model';
 import { uiSettingsService } from '../utils/settings_service';
 import { reportingStyle } from './assets/report_styles';
@@ -17,6 +16,14 @@ import {
   SELECTOR,
   VISUAL_REPORT_TYPE,
 } from './constants';
+
+// A random suffix that keeps downloaded file names unique. The browser bundle does
+// not import uuid: uuid 11 ships syntax the 2.19 optimizer cannot parse, and
+// crypto.randomUUID is not available on plain HTTP origins.
+const randomFileSuffix = () =>
+  Array.from(window.crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, '0')
+  ).join('');
 
 const waitForSelector = (selector: string, timeout = 30000) => {
   return Promise.race([
@@ -130,7 +137,7 @@ export const generateReport = async (id: string, forceDelay = 15000) => {
     : '';
   const fileName =
     report.report_definition.report_params.report_name +
-    `_${new Date().toISOString()}_${uuidv1()}.${format}`;
+    `_${new Date().toISOString()}_${randomFileSuffix()}.${format}`;
 
   await timeout(1000);
   switch (reportSource) {
