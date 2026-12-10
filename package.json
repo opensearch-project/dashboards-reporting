@@ -100,6 +100,7 @@
     "picomatch": "^2.3.2",
     "brace-expansion": "^1.1.13",
     "tmp": "^0.2.6",
-    "dompurify": "^3.4.11"
+    "dompurify": "^3.4.11",
+    "uuid": "^11.1.1"
   }
 }
